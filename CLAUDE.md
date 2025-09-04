@@ -18,10 +18,11 @@ This repository contains a **MacOS application development project** for **Silen
 - Handles video/audio analysis, silence detection, and export to various timeline formats
 - Supports exports to DaVinci Resolve, Adobe Premiere Pro, Final Cut Pro, and others
 
-**Planned SilenceCut GUI:**
-- Native MacOS application (SwiftUI/AppKit planned)
+**✅ SilenceCut GUI (COMPLETED):**
+- Native MacOS SwiftUI application - fully functional
 - Wraps auto-editor CLI with user-friendly interface
 - Core functionality: drag-and-drop video files, adjust silence detection parameters, export timeline files
+- Features: async processing, timeout handling, output directory selection, success/error dialogs
 
 ## Key Development Commands
 
@@ -46,6 +47,18 @@ cd auto-editor && python -m auto_editor
 cd auto-editor && pip install -e .
 ```
 
+### SilenceCut (macOS App)
+```bash
+# Build and run SilenceCut GUI application
+cd SilenceCut && swift build && ./.build/debug/SilenceCut
+
+# Build in release mode
+cd SilenceCut && swift build -c release
+
+# Run tests (when available)
+cd SilenceCut && swift test
+```
+
 ### Documentation Site
 ```bash
 # Build and serve docs locally
@@ -64,9 +77,14 @@ cd auto-editor/docs && make html
 **auto-editor/src/analyze/** - Audio/video analysis algorithms
 **auto-editor/src/util/** - Utility functions and helpers
 
+**SilenceCut/Sources/SilenceCut/** - macOS SwiftUI application source
+**SilenceCut/Sources/SilenceCut/Models/** - Data models (AppState, ExportFormat, Preset)
+**SilenceCut/Sources/SilenceCut/Views/** - UI views (MainWindow, ProcessingView, DropZone)
+**SilenceCut/Sources/SilenceCut/Services/** - Business logic (AutoEditorService, ProcessingManager)
+
 ## CLI Parameter Mapping
 
-The GUI application will need to map UI controls to auto-editor CLI parameters:
+✅ The GUI application maps UI controls to auto-editor CLI parameters:
 
 - **Threshold Slider** → `--edit audio:threshold=XdB`
 - **Margin Input** → `--margin X.Xs`  
@@ -89,10 +107,46 @@ Supported timeline exports:
 - **Kdenlive**: `.kdenlive`
 - **EDL**: `.edl` (universal)
 
+## Current Development Status
+
+✅ **Phase 1 (MVP) - COMPLETED**
+- [x] Basic UI with file import
+- [x] Threshold and margin controls
+- [x] Integration with auto-editor CLI
+- [x] Timeline export (all formats)
+- [x] Progress indication
+- [x] Error handling and success dialogs
+- [x] Output directory selection
+- [x] Async processing with timeout protection
+
+🔄 **Phase 2 (Enhanced) - IN PROGRESS**
+- [ ] Waveform visualization
+- [ ] Preview functionality
+- [ ] Advanced settings panel enhancements
+- [ ] Preset system improvements
+- [ ] Rendered file export option
+
+📋 **Phase 3 (Polish) - PLANNED**
+- [ ] Batch processing
+- [ ] Keyboard shortcuts
+- [ ] Help documentation
+- [ ] Performance optimization
+- [ ] App Store preparation
+
 ## Development Notes
 
 - auto-editor is a mature, feature-complete CLI tool
-- The GUI application (SilenceCut) is in planning phase - see `docs/PRD.md` for complete specifications
+- ✅ SilenceCut GUI application is now fully functional with core features
+- See `docs/PRD.md` for complete specifications and `SILENCECUT_IMPLEMENTATION_PLAN.md` for detailed status
 - Nim build system uses nimble with custom tasks in `ae.nimble`
 - FFmpeg integration includes custom codec compilation for optimal performance
 - Cross-platform support (macOS, Linux, Windows) with platform-specific binary distribution
+
+## Recent Major Updates
+
+**Latest Commit: 9cbe682** - "Fix app hanging and add output directory selection"
+- Fixed critical app hanging issue during export processing
+- Added proper success/error dialog system
+- Implemented output directory selection in both UI views
+- Enhanced async processing with timeout protection
+- Thread-safe subprocess management

@@ -6,10 +6,14 @@ This document outlines the organization and purpose of directories and files in 
 
 ```
 video-auto-editor/
-├── auto-editor/          # Complete auto-editor CLI tool (submodule/copy)
-├── docs/                 # Project documentation and specifications
-├── CLAUDE.md            # Claude Code guidance file
-└── PROJECT_STRUCTURE.md # This file
+├── auto-editor/                    # Complete auto-editor CLI tool (submodule/copy)
+├── SilenceCut/                     # ✅ Native macOS SwiftUI application (COMPLETED)
+├── docs/                           # Project documentation and specifications
+├── CLAUDE.md                      # Claude Code guidance file
+├── PROJECT_STRUCTURE.md           # This file
+├── SILENCECUT_IMPLEMENTATION_PLAN.md # Detailed implementation plan and status
+├── README.md                      # Project overview and quick start guide
+└── .gitignore                     # Git ignore rules
 ```
 
 ## auto-editor/ - Core Media Processing Engine
@@ -55,6 +59,63 @@ auto-editor/
 └── README.md            # auto-editor project README
 ```
 
+## SilenceCut/ - macOS GUI Application ✅ COMPLETED
+
+The `SilenceCut` directory contains the complete native macOS SwiftUI application that provides a user-friendly GUI wrapper around the auto-editor CLI tool.
+
+```
+SilenceCut/
+├── Package.swift                   # Swift Package Manager configuration
+├── Sources/
+│   └── SilenceCut/
+│       ├── SilenceCutApp.swift    # Main SwiftUI app entry point
+│       ├── Models/                # Data models and state management
+│       │   ├── AppState.swift     # Central app state with @Published properties
+│       │   ├── ExportFormat.swift # Timeline export format definitions
+│       │   ├── Preset.swift       # Audio detection preset configurations
+│       │   └── ProcessingStats.swift # Processing statistics model
+│       ├── Views/                 # SwiftUI user interface views
+│       │   ├── MainWindow.swift   # Main app window with drag-drop
+│       │   ├── ProcessingView.swift # File processing interface
+│       │   ├── DropZone.swift     # File drag & drop component
+│       │   └── AdvancedSettingsView.swift # Advanced settings panel
+│       ├── Services/              # Business logic and auto-editor integration
+│       │   ├── AutoEditorService.swift # CLI tool wrapper with subprocess management
+│       │   └── ProcessingManager.swift # Async processing coordinator
+│       └── Resources/             # App resources (if any)
+└── .build/                        # Swift build output directory
+    └── debug/
+        └── SilenceCut            # Compiled executable
+```
+
+### Key Components in SilenceCut/
+
+**Application Architecture:**
+- **SilenceCutApp.swift**: SwiftUI app lifecycle, window management, settings integration
+- **AppState.swift**: Observable state management with real-time UI updates
+- **MainWindow.swift**: Primary UI with drag-drop zone, threshold/margin controls, export options
+- **ProcessingView.swift**: Post-file-load interface with waveform placeholder and export controls
+
+**Core Services:**
+- **AutoEditorService.swift**: Manages auto-editor subprocess execution with timeout protection
+- **ProcessingManager.swift**: Coordinates async processing workflow and UI state updates
+
+**Data Models:**
+- **ExportFormat.swift**: Timeline export formats (DaVinci Resolve, Premiere Pro, Final Cut Pro, EDL)
+- **Preset.swift**: Built-in presets for different content types (Podcast, Lecture, Music, etc.)
+- **ProcessingStats.swift**: Statistics tracking for processing results
+
+### Features Implemented:
+- ✅ Drag & drop file import with format validation
+- ✅ Real-time threshold and margin adjustment with sliders
+- ✅ Multiple timeline export formats
+- ✅ Output directory selection with "Choose..." dialog
+- ✅ Async processing with progress indication
+- ✅ Success/error dialog system
+- ✅ Timeout protection and proper subprocess management
+- ✅ Built-in preset system for common use cases
+```
+
 ### Key Source Files in auto-editor/src/
 
 - **main.nim**: Command-line interface, argument parsing, program flow control
@@ -68,7 +129,7 @@ auto-editor/
 
 ## docs/ - Project Documentation
 
-Contains the Product Requirements Document and specifications for the planned SilenceCut macOS GUI application.
+Contains the Product Requirements Document and specifications for the SilenceCut macOS GUI application.
 
 ```
 docs/
@@ -103,21 +164,43 @@ The PRD includes:
 
 1. **Core Engine Development**: Work in `auto-editor/src/` using Nim
 2. **Python Wrapper**: Modify `auto-editor/auto_editor/` for distribution
-3. **GUI Planning**: Reference `docs/PRD.md` for SilenceCut specifications
-4. **Testing**: Use files in `auto-editor/tests/` and `example.mp4`
-5. **Documentation**: Update `docs/` for project specifications
+3. **✅ GUI Development**: SilenceCut app is complete - work in `SilenceCut/Sources/SilenceCut/`
+4. **Testing**: Use files in `auto-editor/tests/` and `example.mp4` for CLI; test GUI with drag & drop
+5. **Documentation**: Reference `docs/PRD.md`, `SILENCECUT_IMPLEMENTATION_PLAN.md`, and update as needed
+
+### Development Commands
+
+**SilenceCut GUI Application:**
+```bash
+# Build and run (development)
+cd SilenceCut && swift build && ./.build/debug/SilenceCut
+
+# Build release version
+cd SilenceCut && swift build -c release
+```
+
+**auto-editor CLI Tool:**
+```bash
+# Build optimized binary
+cd auto-editor && nimble make
+
+# Install Python package globally
+cd auto-editor && pip install -e .
+```
 
 ## File Types by Purpose
 
 **Source Code:**
-- `.nim` files: Core implementation in Nim language
-- `.py` files: Python wrapper and utilities
+- `.nim` files: Core implementation in Nim language (auto-editor)
+- `.py` files: Python wrapper and utilities (auto-editor)
+- `.swift` files: macOS SwiftUI application (SilenceCut)
 
 **Configuration:**
-- `.nimble`: Nim package configuration
-- `.toml`: Python package configuration  
-- `Makefile`: Build automation
-- `package.json`: Node.js dependencies
+- `.nimble`: Nim package configuration (auto-editor)
+- `.toml`: Python package configuration (auto-editor)
+- `Package.swift`: Swift Package Manager configuration (SilenceCut)
+- `Makefile`: Build automation (auto-editor docs)
+- `package.json`: Node.js dependencies (auto-editor docs)
 
 **Documentation:**
 - `.md` files: Markdown documentation
@@ -127,4 +210,11 @@ The PRD includes:
 - `.mp4`: Sample media files for testing
 - `patches/`: Source patches for dependencies
 
-This structure separates the mature auto-editor CLI tool from the planned GUI application, making it clear which components are production-ready versus in development.
+This structure separates the mature auto-editor CLI tool from the completed SilenceCut GUI application. Both components are now production-ready and fully functional.
+
+## Project Status Summary
+
+- ✅ **auto-editor CLI**: Mature, feature-complete media processing engine
+- ✅ **SilenceCut GUI**: Complete native macOS application with full MVP feature set
+- ✅ **Integration**: Seamless CLI-to-GUI wrapper with async processing
+- ✅ **Documentation**: Comprehensive PRD, implementation plan, and guidance files

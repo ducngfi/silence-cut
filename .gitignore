@@ -6,7 +6,7 @@ SilenceCut/.swiftpm/
 .DS_Store
 
 # auto-editor embedded repo
-auto-editor/.git/
+auto-editor
 
 # Test files
 SilenceCut/test_auto_editor.py

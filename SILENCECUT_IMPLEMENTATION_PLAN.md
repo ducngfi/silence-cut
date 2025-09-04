@@ -1,5 +1,7 @@
 # SilenceCut macOS Application - Implementation Plan
 
+*For current project status and completed features, see [PROJECT_STATUS.md](PROJECT_STATUS.md)*
+
 ## Project Overview
 
 **SilenceCut** is a native macOS application that provides a graphical interface for the auto-editor engine, enabling users to automatically remove silence from audio and video files and export timeline files compatible with DaVinci Resolve, Adobe Premiere Pro, and Final Cut Pro.
@@ -52,19 +54,19 @@
 ## Implementation Phases
 
 ### Phase 1: MVP (Core Functionality) - 6 weeks
-- [x] **Week 1-2: Project Setup & Foundation**
+- [ ] **Week 1-2: Project Setup & Foundation**
   - Xcode project setup with SwiftUI
   - Bundle auto-editor binary
   - Basic app structure and navigation
   - Core data models (AppState, ProcessSettings)
 
-- [x] **Week 3-4: Core UI Implementation**
+- [ ] **Week 3-4: Core UI Implementation**
   - Main window with drag & drop zone
   - Audio detection settings (threshold, margin sliders)
   - Export format dropdown
   - Basic export functionality
 
-- [x] **Week 5-6: Integration & Polish**
+- [ ] **Week 5-6: Integration & Polish**
   - auto-editor CLI integration
   - Progress monitoring
   - Error handling
