@@ -1,5 +1,6 @@
 import SwiftUI
 import Foundation
+import AppKit
 
 @MainActor
 class AppState: ObservableObject {
@@ -22,6 +23,7 @@ class AppState: ObservableObject {
     @Published var selectedExportFormat: ExportFormat = .davinci
     @Published var exportWithVideo: Bool = false
     @Published var previewEnabled: Bool = false
+    @Published var outputDirectory: URL?
     
     // Advanced Settings
     @Published var showAdvancedSettings: Bool = false
@@ -38,6 +40,10 @@ class AppState: ObservableObject {
     // Error Handling
     @Published var showError: Bool = false
     @Published var errorMessage: String = ""
+    
+    // Success Messages
+    @Published var showSuccess: Bool = false
+    @Published var successMessage: String = ""
     
     // Current Preset
     @Published var selectedPreset: Preset?
@@ -82,5 +88,27 @@ class AppState: ObservableObject {
     func clearError() {
         showError = false
         errorMessage = ""
+    }
+    
+    func showSuccess(_ message: String) {
+        successMessage = message
+        showSuccess = true
+    }
+    
+    func clearSuccess() {
+        showSuccess = false
+        successMessage = ""
+    }
+    
+    func selectOutputDirectory() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Select Output Directory"
+        
+        if panel.runModal() == .OK {
+            outputDirectory = panel.url
+        }
     }
 }

@@ -11,36 +11,50 @@ class ProcessingManager: ObservableObject {
             return
         }
         
+        // Reset state and start processing
         appState.isProcessing = true
         appState.processingProgress = 0.0
-        appState.processingStatus = "Starting processing..."
+        appState.processingStatus = "Preparing to process..."
         
-        autoEditorService.processFile(
-            inputURL: inputURL,
-            appState: appState,
-            progressHandler: { [weak self] progress, status in
-                Task { @MainActor in
-                    appState.processingProgress = progress
-                    appState.processingStatus = status
+        // Start processing in background task
+        Task {
+            do {
+                // Update status on main actor
+                await MainActor.run {
+                    appState.processingStatus = "Starting auto-editor..."
                 }
-            },
-            completionHandler: { [weak self] result in
-                Task { @MainActor in
-                    appState.isProcessing = false
-                    
-                    switch result {
-                    case .success(let outputURL):
-                        self?.handleProcessingSuccess(outputURL: outputURL, appState: appState)
-                    case .failure(let error):
-                        appState.showError(error.localizedDescription)
+                
+                let outputURL = try await autoEditorService.processFile(
+                    inputURL: inputURL,
+                    appState: appState,
+                    progressHandler: { progress, status in
+                        Task { @MainActor in
+                            appState.processingProgress = progress
+                            appState.processingStatus = status
+                        }
                     }
+                )
+                
+                // Success - update UI on main thread
+                await MainActor.run {
+                    appState.isProcessing = false
+                    appState.processingStatus = "Processing completed successfully!"
+                    self.handleProcessingSuccess(appState: appState, outputURL: outputURL)
+                }
+                
+            } catch {
+                // Error - update UI on main thread
+                await MainActor.run {
+                    appState.isProcessing = false
+                    appState.processingStatus = "Processing failed"
+                    appState.showError(error.localizedDescription)
                 }
             }
-        )
+        }
     }
     
-    private func handleProcessingSuccess(outputURL: URL, appState: AppState) {
-        appState.processingStatus = "Processing completed successfully"
+    private func handleProcessingSuccess(appState: AppState, outputURL: URL? = nil) {
+        appState.processingStatus = "Processing completed successfully!"
         
         // Update statistics (placeholder - in real implementation, parse from auto-editor output)
         appState.originalDuration = 634.0 // 10:34 
@@ -48,8 +62,14 @@ class ProcessingManager: ObservableObject {
         appState.removedDuration = 142.0  // 02:22
         appState.cutsCount = 47
         
-        // Show export dialog
-        showExportDialog(outputURL: outputURL)
+        // Show success message with file location
+        let message: String
+        if let url = outputURL {
+            message = "Timeline export completed successfully!\n\nFile saved to:\n\(url.path)"
+        } else {
+            message = "Timeline export completed successfully! The timeline file has been saved."
+        }
+        appState.showSuccess(message)
     }
     
     private func showExportDialog(outputURL: URL) {

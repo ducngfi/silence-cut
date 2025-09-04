@@ -25,6 +25,13 @@ struct MainWindow: View {
         } message: {
             Text(appState.errorMessage)
         }
+        .alert("Success", isPresented: $appState.showSuccess) {
+            Button("OK") {
+                appState.clearSuccess()
+            }
+        } message: {
+            Text(appState.successMessage)
+        }
     }
     
     private var initialView: some View {
@@ -110,6 +117,34 @@ struct MainWindow: View {
                 }
             }
             .pickerStyle(MenuPickerStyle())
+            
+            // Output Directory Selection
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Output Directory:")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    
+                    if let outputDir = appState.outputDirectory {
+                        Text(outputDir.path)
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    } else {
+                        Text("Desktop (default)")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                }
+                
+                Spacer()
+                
+                Button("Choose...") {
+                    appState.selectOutputDirectory()
+                }
+                .buttonStyle(.bordered)
+            }
         }
     }
     

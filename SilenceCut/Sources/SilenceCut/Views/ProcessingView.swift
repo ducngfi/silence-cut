@@ -204,6 +204,34 @@ struct ProcessingView: View {
                 
                 Toggle("Also export rendered video file", isOn: $appState.exportWithVideo)
             }
+            
+            // Output Directory Selection
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Output Directory:")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    
+                    if let outputDir = appState.outputDirectory {
+                        Text(outputDir.path)
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    } else {
+                        Text("Desktop (default)")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                }
+                
+                Spacer()
+                
+                Button("Choose...") {
+                    appState.selectOutputDirectory()
+                }
+                .buttonStyle(.bordered)
+            }
         }
     }
     

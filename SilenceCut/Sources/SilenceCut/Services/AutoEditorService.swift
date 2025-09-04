@@ -43,23 +43,14 @@ class AutoEditorService: ObservableObject {
     func processFile(
         inputURL: URL,
         appState: AppState,
-        progressHandler: @escaping (Double, String) -> Void,
-        completionHandler: @escaping (Result<URL, AutoEditorError>) -> Void
-    ) {
-        Task {
-            do {
-                let outputURL = try await executeAutoEditor(
-                    inputURL: inputURL,
-                    settings: appState,
-                    progressHandler: progressHandler
-                )
-                completionHandler(.success(outputURL))
-            } catch let error as AutoEditorError {
-                completionHandler(.failure(error))
-            } catch {
-                completionHandler(.failure(.unknown(error.localizedDescription)))
-            }
-        }
+        progressHandler: @escaping (Double, String) -> Void
+    ) async throws -> URL {
+        // Execute auto-editor and return output URL
+        return try await executeAutoEditor(
+            inputURL: inputURL,
+            settings: appState,
+            progressHandler: progressHandler
+        )
     }
     
     private func executeAutoEditor(
@@ -69,9 +60,13 @@ class AutoEditorService: ObservableObject {
     ) async throws -> URL {
         
         // Prepare output directory
-        let tempDir = URL(fileURLWithPath: NSTemporaryDirectory())
-        let outputDir = tempDir.appendingPathComponent("SilenceCut_\(UUID().uuidString)")
-        try fileManager.createDirectory(at: outputDir, withIntermediateDirectories: true)
+        let outputDir: URL
+        if let selectedDir = settings.outputDirectory {
+            outputDir = selectedDir
+        } else {
+            // Default to Desktop
+            outputDir = fileManager.homeDirectoryForCurrentUser.appendingPathComponent("Desktop")
+        }
         
         // Generate output filename
         let inputFilename = inputURL.deletingPathExtension().lastPathComponent
@@ -157,9 +152,32 @@ class AutoEditorService: ObservableObject {
     ) async throws -> URL {
         
         return try await withCheckedThrowingContinuation { continuation in
+            var hasResumed = false
             let process = Process()
             let pipe = Pipe()
             let errorPipe = Pipe()
+            
+            // Safe resume helper
+            func safeResume(with result: Result<URL, Error>) {
+                guard !hasResumed else { return }
+                hasResumed = true
+                switch result {
+                case .success(let url):
+                    continuation.resume(returning: url)
+                case .failure(let error):
+                    continuation.resume(throwing: error)
+                }
+            }
+            
+            // Set up timeout (30 minutes max)
+            let timeoutTimer = DispatchSource.makeTimerSource()
+            timeoutTimer.schedule(deadline: .now() + 1800)
+            timeoutTimer.setEventHandler {
+                process.terminate()
+                safeResume(with: .failure(AutoEditorError.processingFailed("Process timed out after 30 minutes")))
+                timeoutTimer.cancel()
+            }
+            timeoutTimer.resume()
             
             process.executableURL = URL(fileURLWithPath: pythonExecutable)
             process.arguments = arguments
@@ -167,7 +185,7 @@ class AutoEditorService: ObservableObject {
             process.standardError = errorPipe
             
             // Set environment for auto-editor execution
-            var environment = ProcessInfo.processInfo.environment
+            let environment = ProcessInfo.processInfo.environment
             
             // Debug: print the python executable being used
             print("DEBUG: Using Python executable: \(pythonExecutable)")
@@ -179,6 +197,8 @@ class AutoEditorService: ObservableObject {
             let outputData = pipe.fileHandleForReading
             let errorData = errorPipe.fileHandleForReading
             
+            let outputBufferQueue = DispatchQueue(label: "output-buffer")
+            let errorBufferQueue = DispatchQueue(label: "error-buffer")
             var outputBuffer = ""
             var errorBuffer = ""
             
@@ -186,9 +206,11 @@ class AutoEditorService: ObservableObject {
                 let data = handle.availableData
                 if !data.isEmpty {
                     if let string = String(data: data, encoding: .utf8) {
-                        outputBuffer += string
-                        DispatchQueue.main.async {
-                            self.parseProgressOutput(outputBuffer, handler: progressHandler)
+                        outputBufferQueue.async {
+                            outputBuffer += string
+                            DispatchQueue.main.async {
+                                self.parseProgressOutput(outputBuffer, handler: progressHandler)
+                            }
                         }
                     }
                 }
@@ -198,27 +220,32 @@ class AutoEditorService: ObservableObject {
                 let data = handle.availableData
                 if !data.isEmpty {
                     if let string = String(data: data, encoding: .utf8) {
-                        errorBuffer += string
+                        errorBufferQueue.async {
+                            errorBuffer += string
+                        }
                     }
                 }
             }
             
-            process.terminationHandler = { process in
+            process.terminationHandler = { terminatedProcess in
                 outputData.readabilityHandler = nil
                 errorData.readabilityHandler = nil
+                timeoutTimer.cancel()
                 
                 DispatchQueue.main.async {
-                    if process.terminationStatus == 0 {
+                    if terminatedProcess.terminationStatus == 0 {
                         // Success - check if output file exists
                         if self.fileManager.fileExists(atPath: outputURL.path) {
-                            continuation.resume(returning: outputURL)
+                            safeResume(with: .success(outputURL))
                         } else {
-                            continuation.resume(throwing: AutoEditorError.outputFileNotCreated)
+                            safeResume(with: .failure(AutoEditorError.outputFileNotCreated))
                         }
                     } else {
-                        // Failure
-                        let errorMessage = errorBuffer.isEmpty ? "Process failed with status \(process.terminationStatus)" : errorBuffer
-                        continuation.resume(throwing: AutoEditorError.processingFailed(errorMessage))
+                        // Failure - access error buffer safely
+                        errorBufferQueue.async {
+                            let errorMessage = errorBuffer.isEmpty ? "Process failed with status \(terminatedProcess.terminationStatus)" : errorBuffer
+                            safeResume(with: .failure(AutoEditorError.processingFailed(errorMessage)))
+                        }
                     }
                 }
             }
@@ -228,8 +255,10 @@ class AutoEditorService: ObservableObject {
             
             do {
                 try process.run()
+                print("DEBUG: Process started successfully")
             } catch {
-                continuation.resume(throwing: AutoEditorError.processStartFailed(error.localizedDescription))
+                timeoutTimer.cancel()
+                safeResume(with: .failure(AutoEditorError.processStartFailed(error.localizedDescription)))
             }
         }
     }
