@@ -1,0 +1,13 @@
+# Build directories
+SilenceCut/.build/
+SilenceCut/.swiftpm/
+
+# macOS
+.DS_Store
+
+# auto-editor embedded repo
+auto-editor/.git/
+
+# Test files
+SilenceCut/test_auto_editor.py
+SilenceCut/final_test.py
