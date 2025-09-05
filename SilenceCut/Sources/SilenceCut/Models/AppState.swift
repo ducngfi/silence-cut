@@ -62,9 +62,11 @@ class AppState: ObservableObject {
     
     // Methods
     func selectFile(_ url: URL) {
+        print("DEBUG: AppState.selectFile() called with: \(url.path)")
         selectedFile = url
         isFileSelected = true
         resetStats()
+        print("DEBUG: File selected successfully, isFileSelected = \(isFileSelected)")
     }
     
     func resetStats() {

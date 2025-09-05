@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Enable app sandbox for proper macOS Sequoia compatibility -->
+    <key>com.apple.security.app-sandbox</key>
+    <true/>
+    
+    <!-- Allow user-selected file access (for file dialogs) -->
+    <key>com.apple.security.files.user-selected.read-write</key>
+    <true/>
+    
+    <!-- Allow access to Downloads folder -->
+    <key>com.apple.security.files.downloads.read-write</key>
+    <true/>
+    
+    <!-- Allow temporary file creation -->
+    <key>com.apple.security.temporary-exception.files.home-relative-path.read-write</key>
+    <array>
+        <string>Downloads/</string>
+        <string>Documents/</string>
+        <string>Desktop/</string>
+    </array>
+    
+    <!-- Allow network access for auto-editor -->
+    <key>com.apple.security.network.client</key>
+    <true/>
+    
+    <!-- Allow launching subprocesses (for auto-editor CLI) -->
+    <key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
+    <array>
+        <string>com.apple.system.logger</string>
+    </array>
+</dict>
+</plist>
